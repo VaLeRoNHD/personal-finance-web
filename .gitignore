@@ -1,0 +1,12 @@
+﻿# Compiled Java files & WAR archives
+*.class
+*.war
+webapp/WEB-INF/classes/
+
+# IDE & OS files
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
