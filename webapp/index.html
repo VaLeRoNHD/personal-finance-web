@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет — Учёт личных финансов</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <span class="brand">Личные финансы</span>
+                <span class="brand-tag">REST API + Java Servlets</span>
+            </div>
+            <div class="user-bar">
+                <span id="user-info" class="user-name">Загрузка...</span>
+                <button type="button" id="logout-btn" class="btn btn-outline btn-sm">Выйти</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <div id="global-alert" class="alert hidden"></div>
+
+        <!-- Фильтр периода для аналитики и истории -->
+        <section class="card filter-bar">
+            <div class="filter-title">Период аналитики и операций:</div>
+            <div class="filter-controls">
+                <label>С <input type="date" id="filter-from"></label>
+                <label>По <input type="date" id="filter-to"></label>
+                <button type="button" id="apply-filter-btn" class="btn btn-primary btn-sm">Применить</button>
+                <button type="button" id="reset-filter-btn" class="btn btn-outline btn-sm">За всё время</button>
+            </div>
+        </section>
+
+        <!-- Сводные карточки -->
+        <section class="kpi-grid">
+            <div class="card kpi-card">
+                <div class="kpi-label">Общий баланс счетов</div>
+                <div class="kpi-value" id="kpi-total-balance">0.00 ₽</div>
+            </div>
+            <div class="card kpi-card">
+                <div class="kpi-label">Доходы за период</div>
+                <div class="kpi-value text-income" id="kpi-income">+0.00 ₽</div>
+            </div>
+            <div class="card kpi-card">
+                <div class="kpi-label">Расходы за период</div>
+                <div class="kpi-value text-expense" id="kpi-expense">-0.00 ₽</div>
+            </div>
+            <div class="card kpi-card">
+                <div class="kpi-label">Чистый остаток за период</div>
+                <div class="kpi-value" id="kpi-net">0.00 ₽</div>
+            </div>
+        </section>
+
+        <!-- Основная сетка: Счета и Добавление операции -->
+        <section class="two-col-grid">
+            <!-- Управление счетами -->
+            <div class="card">
+                <h2>Счета и кошельки</h2>
+                <div id="accounts-list" class="item-list"></div>
+
+                <form id="account-form" class="inline-form">
+                    <input type="text" id="acc-name" placeholder="Название (Наличные, Вклад)" required>
+                    <input type="number" id="acc-balance" step="0.01" min="0" placeholder="Начальный баланс" value="0">
+                    <button type="submit" class="btn btn-primary btn-sm">Добавить счёт</button>
+                </form>
+            </div>
+
+            <!-- Добавление новой транзакции -->
+            <div class="card">
+                <h2>Новая финансовая операция</h2>
+                <form id="tx-form" class="form-stack">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tx-type">Тип операции</label>
+                            <select id="tx-type" required>
+                                <option value="EXPENSE">Расход (-)</option>
+                                <option value="INCOME">Доход (+)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tx-account">Счёт</label>
+                            <select id="tx-account" required></select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tx-category">Категория</label>
+                            <select id="tx-category" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tx-amount">Сумма (₽)</label>
+                            <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="1500.00" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tx-date">Дата</label>
+                            <input type="date" id="tx-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tx-comment">Комментарий</label>
+                            <input type="text" id="tx-comment" placeholder="Например: Продукты в магазине">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Провести операцию</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Финансовые цели и Категории / Статистика -->
+        <section class="two-col-grid">
+            <!-- Финансовые цели (копилки) -->
+            <div class="card">
+                <h2>Финансовые цели (копилки)</h2>
+                <div id="goals-list" class="item-list"></div>
+
+                <form id="goal-form" class="inline-form">
+                    <input type="text" id="goal-title" placeholder="Цель (Например: Отпуск)" required>
+                    <input type="number" id="goal-target" step="0.01" min="1" placeholder="Нужная сумма" required>
+                    <input type="date" id="goal-deadline" title="Срок достижения">
+                    <button type="submit" class="btn btn-primary btn-sm">Создать цель</button>
+                </form>
+            </div>
+
+            <!-- Аналитика расходов и управление категориями -->
+            <div class="card">
+                <h2>Расходы по категориям и справочник</h2>
+                <div id="stats-categories" class="stats-box"></div>
+
+                <h3 class="sub-heading">Мои категории</h3>
+                <div id="categories-list" class="tags-wrap"></div>
+
+                <form id="category-form" class="inline-form">
+                    <input type="text" id="cat-name" placeholder="Новая категория" required>
+                    <select id="cat-type">
+                        <option value="EXPENSE">Расход</option>
+                        <option value="INCOME">Доход</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- История транзакций -->
+        <section class="card">
+            <div class="section-header">
+                <h2>История операций</h2>
+                <span id="tx-count" class="muted">Всего: 0</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Тип</th>
+                            <th>Категория</th>
+                            <th>Счёт</th>
+                            <th>Комментарий</th>
+                            <th>Сумма</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tx-table-body">
+                        <tr><td colspan="7" class="muted">Операций пока нет</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
